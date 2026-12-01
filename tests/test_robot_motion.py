@@ -1,37 +1,53 @@
-from math import pi
+import math
+import sys
+from pathlib import Path
 
-import pytest
+# Add src/ to Python's import path for this starter project
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[1] / "src")
+)
 
-from src.robot_motion import Pose, step
-
-
-def test_forward_motion_uses_world_heading():
-    result = step(Pose(2, 3, pi / 2), speed=2, yaw_rate=0, dt=2)
-    assert (result.x, result.y, result.heading) == pytest.approx((2, 7, pi / 2))
-
-
-@pytest.mark.parametrize("direction", [-1, 1])
-def test_quarter_circle(direction):
-    result = step(Pose(), speed=2, yaw_rate=direction, dt=pi / 2)
-    assert (result.x, result.y, result.heading) == pytest.approx(
-        (2, direction * 2, direction * pi / 2)
-    )
+from robot_motion import Robot
+from sensor_simulation import Sensor
+from odometry import calculate_error
 
 
-def test_turn_in_place():
-    assert step(Pose(2, 3, 1), speed=0, yaw_rate=0.5, dt=2) == Pose(2, 3, 2)
+def test_forward_movement():
+    robot = Robot()
+    robot.move(5)
+
+    assert math.isclose(robot.x, 5.0)
+    assert math.isclose(robot.y, 0.0, abs_tol=1e-9)
 
 
-def test_zero_duration_preserves_pose():
-    pose = Pose(2, 3, 1)
-    assert step(pose, speed=2, yaw_rate=1, dt=0) == pose
+def test_turning():
+    robot = Robot()
+    robot.turn(450)
+
+    assert robot.theta == 90
 
 
-def test_nearly_straight_motion():
-    result = step(Pose(), speed=2, yaw_rate=1e-14, dt=1)
-    assert (result.x, result.y) == pytest.approx((2, 0))
+def test_square_path():
+    robot = Robot()
+
+    for _ in range(4):
+        robot.move(5)
+        robot.turn(90)
+
+    assert math.isclose(robot.x, 0, abs_tol=1e-9)
+    assert math.isclose(robot.y, 0, abs_tol=1e-9)
+    assert len(robot.history) == 5
 
 
-def test_negative_duration_is_rejected():
-    with pytest.raises(ValueError, match="nonnegative"):
-        step(Pose(), speed=2, yaw_rate=1, dt=-1)
+def test_zero_noise():
+    sensor = Sensor(noise_std=0, seed=42)
+
+    assert sensor.measure(5.0) == 5.0
+
+
+def test_position_error():
+    true_robot = Robot(x=3, y=4)
+    estimated_robot = Robot(x=0, y=0)
+
+    assert calculate_error(true_robot, estimated_robot) == 5
+

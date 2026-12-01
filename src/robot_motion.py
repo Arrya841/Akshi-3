@@ -1,16 +1,19 @@
 import math
 import matplotlib.pyplot as plt
 
+
 class Robot:
     def __init__(self, x=0, y=0, theta=0):
         self.x = x
         self.y = y
-        self.theta = theta
+        self.theta = theta % 360
         self.history = [(x, y)]
 
     def move(self, distance):
-        self.x += distance * math.cos(math.radians(self.theta))
-        self.y += distance * math.sin(math.radians(self.theta))
+        angle = math.radians(self.theta)
+        self.x += distance * math.cos(angle)
+        self.y += distance * math.sin(angle)
+
         self.history.append((self.x, self.y))
 
     def turn(self, angle):
@@ -20,29 +23,31 @@ class Robot:
         return self.x, self.y, self.theta
 
     def plot_path(self):
-        x_values = []
-        y_values = []
+        x_values, y_values = zip(*self.history)
 
-        for x, y in self.history:
-            x_values.append(x)
-            y_values.append(y)
-        
-        plt.plot(x_values, y_values, marker='o')
+        plt.plot(x_values, y_values, "b-o")
+        plt.scatter(x_values[0], y_values[0],
+                    color="green", label="Start")
+        plt.scatter(x_values[-1], y_values[-1],
+                    color="red", label="End")
+
         plt.xlabel("X Position (m)")
         plt.ylabel("Y Position (m)")
         plt.title("Akshi-3 Robot Trajectory")
+        plt.legend()
         plt.grid(True)
         plt.axis("equal")
         plt.show()
 
 
-robot = Robot()
-robot.move(4)
-robot.turn(90)
-robot.move(4)
-robot.turn(90)
-robot.move(4)
-robot.turn(90)
-robot.move(4)
+if __name__ == "__main__":
+    robot = Robot()
+    robot.move(4)
+    robot.turn(90)
+    robot.move(4)
+    robot.turn(90)
+    robot.move(4)
+    robot.turn(90)
+    robot.move(3)
 
-robot.plot_path()
+    robot.plot_path()
