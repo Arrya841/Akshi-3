@@ -26,10 +26,27 @@ class Robot:
         x_values, y_values = zip(*self.history)
 
         plt.plot(x_values, y_values, "b-o")
-        plt.scatter(x_values[0], y_values[0],
-                    color="green", label="Start")
-        plt.scatter(x_values[-1], y_values[-1],
-                    color="red", label="End")
+        plt.scatter(
+            x_values[0],
+            y_values[0],
+            marker="o",
+            facecolors="none",
+            edgecolors="green",
+            s=100,
+            linewidths=2,
+            label="Start",
+            zorder=3,
+        )
+        plt.scatter(
+            x_values[-1],
+            y_values[-1],
+            marker="x",
+            color="red",
+            s=100,
+            linewidths=2,
+            label="End",
+            zorder=3,
+        )
 
         plt.xlabel("X Position (m)")
         plt.ylabel("Y Position (m)")
