@@ -2,13 +2,19 @@ import math
 
 
 def probability_to_log_odds(p):
-    l = math.log(p / (1 - p))
-    return l
+    if not 0 <= p <= 1:
+        raise ValueError("probability must be between 0 and 1")
+    if p == 0:
+        return -math.inf
+    if p == 1:
+        return math.inf
+    return math.log(p) - math.log1p(-p)
 
 def log_odds_to_probability(l):
-    el = math.exp(l)
-    p = el / (el + 1)
-    return p
+    if l >= 0:
+        return 1 / (1 + math.exp(-l))
+    exp_l = math.exp(l)
+    return exp_l / (1 + exp_l)
 
 
 class BayesianCell:
