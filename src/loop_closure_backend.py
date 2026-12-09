@@ -7,6 +7,8 @@ if __package__:
     from .keyframe import KeyframeDatabase
 
     from .loop_closure import LoopClosureDetector
+    from .scan_archive import ScanArchive
+    from .map_reconstruction import MapReconstructor
 else:
     from pose_graph import compose_pose
     from robust_pose_graph import RobustPoseGraph
@@ -14,6 +16,8 @@ else:
     from keyframe import KeyframeDatabase
 
     from loop_closure import LoopClosureDetector
+    from scan_archive import ScanArchive
+    from map_reconstruction import MapReconstructor
 
 class LoopClosureBackend:
 
@@ -37,6 +41,18 @@ class LoopClosureBackend:
         self.loop_closures = []
 
         self.loop_pairs = set()
+
+        self.scan_archive = ScanArchive()
+
+        self.reconstructor = MapReconstructor(
+            width=10,
+            height=10,
+            resolution=0.25
+        )
+
+        self.occupancy_grid = (
+            self.reconstructor.create_empty_map()
+        )
 
         self.odom_information = np.diag([
             1 / 0.08 ** 2,
@@ -191,6 +207,45 @@ class LoopClosureBackend:
                     f"{edge['to_id']} | "
                     f"Weight: {edge['weight']:.5f}"
                 )
+
+    def archive_scan(
+        self,
+        pose_id,
+        readings,
+        heading_deg=0.0,
+        world_relative=False
+    ):
+
+        if not isinstance(pose_id, (int, np.integer)) or not 0 <= pose_id < len(self.graph.poses):
+            raise IndexError(f"Missing graph pose {pose_id}")
+
+        archived = self.scan_archive.add_scan(
+            pose_id,
+            readings,
+            heading_deg=heading_deg,
+            world_relative=world_relative
+        )
+
+        self.reconstructor.insert_scan(
+            self.occupancy_grid,
+            self.graph.poses[pose_id],
+            archived
+        )
+
+    def rebuild_occupancy_map(self):
+
+        result = self.reconstructor.reconstruct(
+            self.scan_archive,
+            self.graph.get_poses()
+        )
+
+        self.occupancy_grid = result["grid"]
+
+        return result
+
+    def get_occupancy_grid(self):
+
+        return self.occupancy_grid
 
     def get_trajectory(self):
 
