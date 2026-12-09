@@ -1,13 +1,15 @@
 import numpy as np
 
 if __package__:
-    from .pose_graph import PoseGraph, compose_pose
+    from .pose_graph import compose_pose
+    from .robust_pose_graph import RobustPoseGraph
 
     from .keyframe import KeyframeDatabase
 
     from .loop_closure import LoopClosureDetector
 else:
-    from pose_graph import PoseGraph, compose_pose
+    from pose_graph import compose_pose
+    from robust_pose_graph import RobustPoseGraph
 
     from keyframe import KeyframeDatabase
 
@@ -20,7 +22,11 @@ class LoopClosureBackend:
         initial_pose=(0, 0, 0)
     ):
 
-        self.graph = PoseGraph()
+        self.graph = RobustPoseGraph(
+            kernel="cauchy",
+            delta=2.8,
+            robust_odometry=False
+        )
 
         self.graph.add_pose(initial_pose)
 
@@ -165,6 +171,26 @@ class LoopClosureBackend:
             "closure": closure,
             "optimization": result
         }
+
+    def report_suspicious_loops(self):
+
+        statistics = (
+            self.graph.get_constraint_statistics()
+        )
+
+        for edge in statistics:
+
+            if edge["kind"] != "loop_closure":
+                continue
+
+            if edge["weight"] < 0.1:
+
+                print(
+                    f"Suspicious loop closure: "
+                    f"{edge['from_id']} -> "
+                    f"{edge['to_id']} | "
+                    f"Weight: {edge['weight']:.5f}"
+                )
 
     def get_trajectory(self):
 
